@@ -15,6 +15,8 @@
 
 このため、**P6-4 の完了条件は満たしていない**。実機の機種が決まり、実機で下の手順を実施するまで残る。
 
+> 注記（2026-11-29 追記）: 2026-11-26 の決定で、P6-4 の受入は VMware Fusion での検証を正式とすることになった。その Fusion 検証は 2026-11-29 に合格し、**P6-4 は受入済み**である（下の「VMware Fusion での検証」の節）。実機での起動・観測は後続の Issue #11 へ切り出しており、上の表とこの段落の「未実施」「満たしていない」は、Fusion 検証を実施するまでの時点の記録として残す。
+
 ## この環境で確認したこと（補助自動試験環境。実機の代わりではない）
 
 補助自動試験環境: QEMU 8.2.2（x86-64 Q35, TCG, 256 MiB RAM, EDK II OVMF 2024.02-2, COM1 シリアル出力, Secure Boot 無効）。
@@ -87,6 +89,48 @@ p6-4 board (USB boot) QEMU boot and observation test OK
 - 実機の UEFI が `\EFI\BOOT\BOOTX64.EFI` から USB 起動するか、実機の COM1 が I/O ポート `0x3f8` の 16550 互換か。
 - 実機での**ハードウェア割り込み**（PIC・IOAPIC 経由）。割り込みの観測は P6-2 と同じソフトウェア割り込み（`int $0x20`）のみ。
 - 実機のメモリマップに対するページ管理（QEMU のマップとは異なる）。
+
+## VMware Fusion での検証（P6-4 の正式な受入検証）
+
+- 実施日: 2026-11-29 JST
+- 実施者: 所有者
+- 位置づけ: 2026-11-26 の決定により、P6-4 の受入は VMware Fusion での検証を正式とする。
+  実機（ASRock Industrial iBOX-225H）での起動・観測は後続の Issue #11 で行い、下の「実機での手順」の
+  記入欄はそのときに記入する（この節の結果を実機の結果とは書かない）。
+- 環境: MacBook Pro（Intel）、macOS Ventura、VMware Fusion Pro 13.5.2
+- 仮想マシンの設定: UEFI、Secure Boot 無効、メモリ 256 MB、シリアルポート（COM1）をファイル出力に設定
+- 起動方法: 案B。`build/sigil-os-usb.img` を `qemu-img convert` で vmdk に変換し、仮想ディスクとして
+  追加して起動した（USB 起動そのものの確認にはならないが、同じイメージの起動と観測を確認する）。
+- イメージ: `build/sigil-os-usb.img`（17,186,816 バイト、
+  SHA-256 `32b40f3a87230e0601d42fd6fec134ff88ca1735b12f527ec6fff43c6fe50a0a`）
+- 結果: **合格**。シリアル出力が期待行（上の QEMU の観測ログの並び）と1行ずつ一致し、全行 OK。
+  `p6-4 memory init` は managed_pages=8192 free_pages=8186、
+  `p6-4 uart loopback` は com1=0x3f8 bytes=8 fifo=on、最終行は `p6-2 kernel done`。
+
+シリアル出力全文:
+
+```
+ExitBootServices OK
+kernel entry
+boot-info version=1
+boot-info check=OK
+page manager init: OK
+page test reserved excluded=OK
+page test oom handled=OK
+interrupt init: OK
+interrupt test received=OK vector=0x20 count=1
+allocator init: OK
+allocator core list test=OK
+allocator core string test=OK
+allocator oom handled=OK
+p6-2 minimal kernel: ALL CHECKS PASSED
+p6-4 memory init: OK managed_pages=8192 free_pages=8186
+p6-4 interrupt: OK vector=0x20 count=1
+p6-4 uart loopback: OK com1=0x3f8 bytes=8 fifo=on
+p6-4 uart rejected: OK
+p6-4 board observation: ALL CHECKS PASSED
+p6-2 kernel done
+```
 
 ## 実機での手順（機種の決定後に実施する）
 
