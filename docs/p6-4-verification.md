@@ -153,7 +153,7 @@ p6-2 kernel done
   確認してから変換・起動した。
 - 手順: イメージを Mac へ転送 → `qemu-img convert -f raw -O vmdk` で変換 → `vmrun -T fusion start
   <vmx> nogui` で起動 → シリアル出力ファイルを回収し、期待並びと機械的に照合（diff で差分なし）→ VM を停止。
-- 結果: **合格**。シリアル出力の全 21 行が期待並びと完全一致し、全行 OK。
+- 結果: **合格**。シリアル出力の全 20 行が期待並びと完全一致し、全行 OK。
   `p6-4 memory init` は managed_pages=8192 free_pages=8186、
   `p6-4 interrupt` は vector=0x20 count=1、
   `p6-4 uart loopback` は com1=0x3f8 bytes=8 fifo=on、最終行は `p6-2 kernel done`。
