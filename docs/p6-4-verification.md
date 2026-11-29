@@ -16,6 +16,8 @@
 このため、**P6-4 の完了条件は満たしていない**。実機の機種が決まり、実機で下の手順を実施するまで残る。
 
 > 注記（2026-11-29 追記）: 2026-11-26 の決定で、P6-4 の受入は VMware Fusion での検証を正式とすることになった。その Fusion 検証は 2026-11-29 に合格し、**P6-4 は受入済み**である（下の「VMware Fusion での検証」の節）。実機での起動・観測は後続の Issue #11 へ切り出しており、上の表とこの段落の「未実施」「満たしていない」は、Fusion 検証を実施するまでの時点の記録として残す。
+>
+> 注記（2026-11-29 追記 2）: Issue #11 について、所有者が同日に「実機検証を VMware Fusion 検証で代用し、完了条件を書き換える」と決定した。実機の機種選定は行わず、実機での手順は実施しない。代用検証の記録と未検証事項は下の「VMware Fusion での検証（Issue #11 の代用検証）」の節に記録する。
 
 ## この環境で確認したこと（補助自動試験環境。実機の代わりではない）
 
@@ -132,7 +134,72 @@ p6-4 board observation: ALL CHECKS PASSED
 p6-2 kernel done
 ```
 
+## VMware Fusion での検証（Issue #11 の代用検証）
+
+- 実施日: 2026-11-29 JST
+- 実施者: クマ（Muse。Mac への SSH と vmrun による自動手順）
+- 位置づけ: Issue #11（実機の機種選定と実機での起動・観測）について、所有者が 2026-11-29 に
+  「実機検証を VMware Fusion 検証で代用し、完了条件を書き換える」と決定した。本節がその代用検証の
+  記録であり、Issue #11 の完了はこの記録と下の未検証事項の明記をもって判定する。実機の機種選定は
+  行わない（[p6-4-board.md](p6-4-board.md) の決定を参照）。
+- 環境: MacBook Pro（Intel）、macOS Ventura 13.7.8、VMware Fusion Pro 13.5.2
+- 仮想マシンの設定: UEFI、Secure Boot 無効、メモリ 256 MB、シリアルポート（COM1）をファイル出力に設定、
+  ディスクは USB イメージを vmdk に変換して SATA 接続（P6-4 受入検証と同じ案B）
+- イメージ: `build/sigil-os-usb.img`（17,186,816 バイト、
+  SHA-256 `32b40f3a87230e0601d42fd6fec134ff88ca1735b12f527ec6fff43c6fe50a0a`）。
+  このイメージはコミット `863bcbc` 時点のソースから作られたもので、現行 main（`a5d9728`）との差分は
+  CI ワークフロー・README・概要 HTML のみで、カーネルと起動まわりのソースに変化はないため、
+  現行ソースと等価とみなして再ビルドはしなかった。Mac へ転送後、Mac 側でも SHA-256 が一致することを
+  確認してから変換・起動した。
+- 手順: イメージを Mac へ転送 → `qemu-img convert -f raw -O vmdk` で変換 → `vmrun -T fusion start
+  <vmx> nogui` で起動 → シリアル出力ファイルを回収し、期待並びと機械的に照合（diff で差分なし）→ VM を停止。
+- 結果: **合格**。シリアル出力の全 20 行が期待並びと完全一致し、全行 OK。
+  `p6-4 memory init` は managed_pages=8192 free_pages=8186、
+  `p6-4 interrupt` は vector=0x20 count=1、
+  `p6-4 uart loopback` は com1=0x3f8 bytes=8 fifo=on、最終行は `p6-2 kernel done`。
+
+シリアル出力全文:
+
+```
+ExitBootServices OK
+kernel entry
+boot-info version=1
+boot-info check=OK
+page manager init: OK
+page test reserved excluded=OK
+page test oom handled=OK
+interrupt init: OK
+interrupt test received=OK vector=0x20 count=1
+allocator init: OK
+allocator core list test=OK
+allocator core string test=OK
+allocator oom handled=OK
+p6-2 minimal kernel: ALL CHECKS PASSED
+p6-4 memory init: OK managed_pages=8192 free_pages=8186
+p6-4 interrupt: OK vector=0x20 count=1
+p6-4 uart loopback: OK com1=0x3f8 bytes=8 fifo=on
+p6-4 uart rejected: OK
+p6-4 board observation: ALL CHECKS PASSED
+p6-2 kernel done
+```
+
+### 未検証事項（実機でしか分からないもの。代用検証では確認できない）
+
+- **実機の UEFI ファームウェア実装の癖**: ベンダー実装ごとのブートメニューの挙動、`\EFI\BOOT\BOOTX64.EFI`
+  の扱い、ExitBootServices 前後の振る舞いの差は、Fusion の UEFI では再現できない。
+- **物理的な接続経路**: USB メモリへのイメージ書き込みと実機の USB 起動そのもの、実機 COM1 の
+  D-Sub 9 ピン／ヘッダーから USB-シリアル変換を介してホストへ記録する経路は未検証。
+  本検証は vmdk 変換＋仮想ディスク起動（案B）と仮想シリアルのファイル出力であり、物理経路の確認にはならない。
+- **ハードウェア割り込み（PIC・IOAPIC 経由）**: Fusion 上でも実機でも **未観測**。現行の割り込みの観測は
+  P6-2 と同じソフトウェア割り込み（`int $0x20`、count=1）のみである。扱い: 未検証のまま記録し、
+  ハードウェア割り込みの観測が必要になった時点で別 Issue で扱う。
+- **実機のメモリマップに対するページ管理**: 実機の UEFI メモリマップは Fusion のものと異なるため、
+  実機での managed_pages／free_pages の値は未検証（Fusion では 8192／8186）。
+
 ## 実機での手順（機種の決定後に実施する）
+
+> 注記（2026-11-29 追記）: Issue #11 の所有者決定により、この手順は実施しない（Fusion 検証で代用）。
+> 下の記入欄は未記入のまま残す。この節は、将来実機を導入する場合の手順として残す。
 
 1. 機種の決定後、実機の UEFI 設定で Secure Boot を無効にし、COM1 を I/O ポート `0x3f8`・115200 baud・8N1 にする（シリアルのリダイレクトは無効にする）。
 2. `make usb` を実行し、`dd if=build/sigil-os-usb.img of=/dev/sdX bs=4M conv=fsync` で USB メモリに書く（`/dev/sdX` は書き込み先を確かめてから指定する）。
