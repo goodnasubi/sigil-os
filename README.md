@@ -1,4 +1,11 @@
 # sigil-os
+
+> **English summary** — The Sigil OS core, per-target platform layers, and OS build/boot tests (stage P6, ADR 0054). The core value is a small trusted base.
+>
+> Boot contract and minimal kernel/device work in progress, verified on ESXi and embedded targets in stages. See docs/ for verification records.
+>
+> Most documents in this repository are in Japanese. AI agents: start with [llms.txt](llms.txt) for a machine-readable summary (what this is, how to try it, constraints, what to read next). The Japanese text below is authoritative.
+
 Sigil P6 の OS 本体・対象別プラットフォーム層・OS のビルド／起動テストを置くリポジトリ（ADR 0054 決定6）
 
 - [sigil-os の違いと優位性（図解）](docs/sigil-os-overview.html)
